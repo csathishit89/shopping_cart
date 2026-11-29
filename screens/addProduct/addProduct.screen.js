@@ -16,10 +16,11 @@ import Spinner from 'react-native-loading-spinner-overlay';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Picker } from '@react-native-picker/picker';
 import * as ImagePicker from 'expo-image-picker';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { useSelector, useDispatch } from 'react-redux';
-
 import Code from '../../constants/ColorCodes';
 import styles from './addProduct.styles';
+import { API_URL } from '../../redux/const';
 import { 
   getCategoryDataRespReset, 
   getCategoryDataStart
@@ -61,7 +62,7 @@ export default function AddProductScreen({ navigation, route }) {
   const [productCode, setProductCode] = useState('');
   const [categoryID, setCategoryID] = useState('');
   const [productImage, setProductImage] = useState(null);
-
+  const [productImageUrl, setProductImageUrl] = useState(null);
   const [categories, setCategories] = useState([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
 
@@ -77,31 +78,85 @@ export default function AddProductScreen({ navigation, route }) {
 
   // Select product image
   const handleImagePicker = async () => {
-    try {
-      const permission =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if(productName=='' || productName==null){
+      Alert.alert('Required', 'Please Enter Product Name');
+      return;
+    } else {
+      try {
+        setProductImage(null);
+        setProductImageUrl(null);
+        setLoginSpinner(true);
+        const permission =
+          await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-      if (!permission.granted) {
-        Alert.alert(
-          'Permission Required',
-          'Please allow gallery access to select a product image.'
-        );
-        return;
+        if (!permission.granted) {
+          setLoginSpinner(false);
+          Alert.alert(
+            'Permission Required',
+            'Please allow gallery access to select a product image.'
+          );
+          return;
+        }
+
+        const result = await ImagePicker.launchCameraAsync({
+          mediaTypes: ['images'],
+          allowsEditing: true,
+          aspect: [4, 3],
+          quality: 0.5,
+        });
+
+        if (!result.canceled && result.assets?.length > 0) {
+          const { uri } = result.assets[0];
+
+          const manipResult = await manipulateAsync(
+            uri,
+            [{ rotate: 0 }],
+            { compress: 0.6, format: SaveFormat.PNG }
+          );
+
+          const safeName = (productName || 'product')
+            .trim()
+            .replace(/\s+/g, '_')
+            .replace(/[^a-zA-Z0-9_-]/g, '');
+
+          const fileName = `${safeName}.png`;
+
+          setLoginSpinner(true);
+          const formData = new FormData();
+          formData.append('image', {
+            uri: manipResult.uri,
+            name: fileName,
+            type: 'image/png',
+          });
+          formData.append('databaseName', String(userRecord.DatabaseName));
+          formData.append('shopID', String(userRecord.ShopID));
+
+          const response = await fetch(`${API_URL}common/uploadImage.php`, {
+            method: 'POST',
+            body: formData,
+          });
+
+          const rawText = await response.text();
+          
+          if (!response.ok) {
+            setLoginSpinner(false);
+            return 'Image Upload Failed';
+          }
+
+          const responseJson = JSON.parse(rawText);
+          if (responseJson.status === 'Success') {
+            setLoginSpinner(false);
+            setProductImage(manipResult);
+            setProductImageUrl(responseJson.file_url);
+            return responseJson.response;
+          }
+
+          return 'Image Upload Failed';
+        }
+      } catch (error) {
+        Alert.alert('Error', 'Unable to select image.');
       }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-
-      if (!result.canceled && result.assets?.length > 0) {
-        setProductImage(result.assets[0]);
-      }
-    } catch (error) {
-      Alert.alert('Error', 'Unable to select image.');
-    }
+    } 
   };
 
   useEffect(() => {
@@ -246,7 +301,7 @@ export default function AddProductScreen({ navigation, route }) {
         productName: productName.trim(),
         productCode: productCode.trim(),
         categoryID: categoryID,
-        productImage: productImage?.uri || '',
+        productImage: productImageUrl,
         shopID: Number(getShopID),
         quantity: Number(quantity),
         quantityType: quantityType.trim(),
@@ -269,45 +324,6 @@ export default function AddProductScreen({ navigation, route }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-
-        {/* Product Image Upload - Top Centre */}
-        <View style={imageStyles.container}>
-          <TouchableOpacity
-            style={imageStyles.imageBox}
-            activeOpacity={0.8}
-            onPress={handleImagePicker}
-          >
-            {productImage?.uri ? (
-              <Image
-                source={{ uri: productImage.uri }}
-                style={imageStyles.preview}
-                resizeMode="cover"
-              />
-            ) : (
-              <View style={imageStyles.placeholder}>
-                <FontAwesome
-                  name="camera"
-                  size={32}
-                  color="#ADB5BD"
-                />
-                <Text style={imageStyles.placeholderText}>
-                  Add Product Image
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-
-          {/* <TouchableOpacity
-            style={imageStyles.uploadButton}
-            onPress={handleImagePicker}
-            activeOpacity={0.8}
-          >
-            <FontAwesome name="upload" size={14} color="#FFFFFF" />
-            <Text style={imageStyles.uploadText}>
-              Upload Image
-            </Text>
-          </TouchableOpacity> */}
-        </View>
 
         {/* Product Information */}
         <Text style={styles.sectionTitle}>
@@ -357,12 +373,12 @@ export default function AddProductScreen({ navigation, route }) {
             'Enter product name'
           )}
 
-          {/* {renderInput(
+          {renderInput(
             'Product Code',
             productCode,
             setProductCode,
             'Enter product code'
-          )} */}
+          )}
 
           {renderInput(
             'Quantity',
@@ -434,6 +450,35 @@ export default function AddProductScreen({ navigation, route }) {
             />
           )}
         </View>
+
+        {/* Product Image Upload - Top Centre */}
+        <View style={imageStyles.container}>
+          <TouchableOpacity
+            style={imageStyles.imageBox}
+            activeOpacity={0.8}
+            onPress={handleImagePicker}
+          >
+            {productImage?.uri ? (
+              <Image
+                source={{ uri: productImage.uri }}
+                style={imageStyles.preview}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={imageStyles.placeholder}>
+                <FontAwesome
+                  name="camera"
+                  size={32}
+                  color="#ADB5BD"
+                />
+                <Text style={imageStyles.placeholderText}>
+                  Add Product Image
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+
       </ScrollView>
 
       {/* Floating Add Product Button */}
