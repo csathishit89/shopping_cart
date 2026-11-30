@@ -11,6 +11,7 @@ import {
   Modal,
   Alert,
 } from 'react-native';
+import { StackActions } from '@react-navigation/native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Code from '../../constants/ColorCodes';
@@ -34,6 +35,9 @@ import {
   createOrderRespReset
 } from '../../redux/order/order.action';
 
+import { 
+  selectCreateOrderResponse
+} from '../../redux/order/order.selectors';
 
 import { 
   selectProductResponse, 
@@ -68,6 +72,7 @@ export default function ProductsScreen({ navigation }) {
   const categoryResponseData = useSelector(selectCategoryResponseData) || [];
   const productResp = useSelector(selectProductResponse);
   const productResponseData = useSelector(selectProductResponseData) || [];
+  const createOrderResponse = useSelector(selectCreateOrderResponse);
   const SELECTED_ID_KEY = '@selected_category_id';
   
   useEffect(() => {
@@ -80,7 +85,7 @@ export default function ProductsScreen({ navigation }) {
         if (value !== null) {
           const getProductData = {
             shopID: userRecord.ShopID || 1,
-            databaseName: 'General',
+            databaseName: userRecord.DatabaseName,
             categoryID: value
           };
           dispatch(getProductDataStart(getProductData));
@@ -88,7 +93,7 @@ export default function ProductsScreen({ navigation }) {
         } else {
           const getProductData = {
             shopID: userRecord.ShopID || 1,
-            databaseName: 'General',
+            databaseName: userRecord.DatabaseName,
             categoryID: ''
           };
           dispatch(getProductDataStart(getProductData));
@@ -128,7 +133,24 @@ export default function ProductsScreen({ navigation }) {
       setSelectedProductMsg('');
       dispatch(getProductDataRespReset());
     }
-  }, [productResp]);
+
+    if (createOrderResponse != null) {
+      if(createOrderResponse.statusCode == '01'){
+        dispatch(createOrderRespReset());
+        navigation.navigate('Orders');
+        Alert.alert('Success', 'Order placed successfully!', [
+          { 
+            text: 'OK', 
+            onPress: async () => {
+              setCart({});
+              await AsyncStorage.removeItem(STORAGE_KEY);
+              setIsCartView(false);
+            } 
+          }
+        ]);
+      }
+    }
+  }, [productResp, createOrderResponse]);
   
   // Load saved cart from AsyncStorage on mount
   useEffect(() => {
@@ -258,7 +280,7 @@ export default function ProductsScreen({ navigation }) {
 
       const orderPayload = {
         ShopID: userRecord.ShopID || 1,
-        DatabaseName: 'General',
+        DatabaseName: userRecord.DatabaseName,
         CustomerName: customerName,
         CustomerPhoneNumber: customerPhone,
         CashValue: cashValue,
@@ -269,18 +291,6 @@ export default function ProductsScreen({ navigation }) {
       };
 
       dispatch(createOrderStart(orderPayload));
-
-      Alert.alert('Success', 'Order placed successfully!', [
-        { 
-          text: 'OK', 
-          onPress: async () => {
-            setCart({});
-            await AsyncStorage.removeItem(STORAGE_KEY);
-            setIsCartView(false);
-            navigation.dispatch(StackActions.replace('Orders'));
-          } 
-        }
-      ]);
     } catch (error) {
       console.error('Order placement failed', error);
       Alert.alert('Error', 'Failed to place order. Please try again.');
@@ -508,6 +518,7 @@ export default function ProductsScreen({ navigation }) {
                 placeholder="Enter Phone Number"
                 placeholderTextColor="#ADB5BD"
                 keyboardType="phone-pad"
+                maxLength={10}
                 value={customerPhoneInput}
                 onChangeText={setCustomerPhoneInput}
               />

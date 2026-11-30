@@ -94,7 +94,7 @@ export default function StatisticsScreen({ navigation }) {
   useEffect(() => {
     const basePayload = {
       shopID: userRecord.ShopID,
-      databaseName: 'General',
+      databaseName: userRecord.DatabaseName,
     };
     const monthPayload = {
       ...basePayload,
@@ -140,10 +140,9 @@ export default function StatisticsScreen({ navigation }) {
     const getMonthOrderData = {
       shopID: userRecord.ShopID,
       month: monthItem.value,
-      databaseName: 'General',
+      databaseName: userRecord.DatabaseName,
     };
 
-    console.log(getMonthOrderData);
     dispatch(fetchMonthRevenueProfitStart(getMonthOrderData));
   };
 

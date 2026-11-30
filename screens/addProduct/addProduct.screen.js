@@ -56,6 +56,7 @@ export default function AddProductScreen({ navigation, route }) {
   const addProductResponse = useSelector(selectAddProductResponse);
   const addProductData = useSelector(selectAddProductData);
   const getShopID = userRecord.ShopID;
+  const getDatabaseName = userRecord.DatabaseName;
 
   // Product fields
   const [productName, setProductName] = useState('');
@@ -161,8 +162,8 @@ export default function AddProductScreen({ navigation, route }) {
 
   useEffect(() => {
     const getDashData = {
-      shopID:getShopID,
-      databaseName: 'General'
+      shopID: getShopID,
+      databaseName: getDatabaseName
     };
     dispatch(getCategoryDataStart(getDashData));
   }, []);

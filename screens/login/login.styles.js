@@ -124,4 +124,42 @@ export default StyleSheet.create({
     marginTop: 20,
     width: '90%'
   },
+
+
+  otpBoxesWrapper: {
+    flex: 1,
+    justifyContent: "center",
+    position: "relative",
+  },
+  slotsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  underscoreSlot: {
+    flex: 1,
+    marginHorizontal: 3,
+    height: 40,
+    borderBottomWidth: 2,
+    borderBottomColor: Code.primary,
+    justifyContent: "center",
+    alignItems: "center",
+    right: 7
+  },
+  filledSlot: {
+    borderBottomColor: Code.primary,
+  },
+  activeSlot: {
+    borderBottomColor: Code.primary,
+  },
+  digitText: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: Code.primary,
+  },
+  hiddenOverlayInput: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0,
+    fontSize: 15,
+  },
 });

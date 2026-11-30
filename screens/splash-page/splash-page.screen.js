@@ -1,8 +1,5 @@
-import React, { useEffect } from 'react';
-import {
-  SafeAreaView,
-  Image
-} from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { SafeAreaView, Image } from 'react-native';
 import { useSelector } from 'react-redux';
 import { StackActions } from '@react-navigation/native';
 import stylesSplash from './splash-page.styles';
@@ -10,28 +7,31 @@ import { loggedInDetails } from '../../redux/login/login.selectors';
 
 const SplashPageScreen = ({ navigation }) => {
   const loginData = useSelector(loggedInDetails);
+  // Check redux-persist rehydration status (defaults to true if not using redux-persist)
+  const isRehydrated = useSelector((state) => state._persist?.rehydrated ?? true);
+  const hasNavigated = useRef(false);
 
   useEffect(() => {
-    if (loginData !== null) {
-      if (loginData.length > 0) {
-        if (loginData[0].IsLoginDone) {
-          navigation.dispatch(StackActions.replace('Home'));
-        } else {
-          navigation.dispatch(StackActions.replace('Login'));
-        }
-      } else {
-        navigation.dispatch(StackActions.replace('Login'));
-      }
-    } else {
-      navigation.dispatch(StackActions.replace('Login'));
-    }
-  }, [loginData]);
+    if (!isRehydrated || hasNavigated.current) return;
+
+    const isLoggedIn = Boolean(
+      Array.isArray(loginData) &&
+        loginData.length > 0 &&
+        loginData[0]?.IsLoginDone
+    );
+
+    hasNavigated.current = true;
+    navigation.dispatch(StackActions.replace(isLoggedIn ? 'Home' : 'Login'));
+  }, [loginData, isRehydrated, navigation]);
 
   return (
     <SafeAreaView style={stylesSplash.mainContainer}>
-      <Image style={stylesSplash.splashImageStyle} source={require('../../assets/images/aavinHomeIcon.png')} />
+      <Image
+        style={stylesSplash.splashImageStyle}
+        source={require('../../assets/images/aavinHomeIcon.png')}
+      />
     </SafeAreaView>
   );
 };
 
-export default (SplashPageScreen);
+export default SplashPageScreen;

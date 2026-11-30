@@ -60,7 +60,7 @@ export default function UpdateProductsScreen({ navigation }) {
   useEffect(() => {
     const getProductData = {
       shopID: userRecord.ShopID || 1,
-      databaseName: 'General',
+      databaseName: userRecord.DatabaseName,
       categoryID: ''
     };
     dispatch(getProductDataStart(getProductData));
@@ -90,7 +90,7 @@ export default function UpdateProductsScreen({ navigation }) {
       if(saveProductNewInfoResponse.statusCode=='01'){
         const getProductData = {
           shopID: userRecord.ShopID || 1,
-          databaseName: 'General',
+          databaseName: userRecord.DatabaseName,
           categoryID: ''
         };
         dispatch(getProductDataStart(getProductData));
@@ -170,7 +170,7 @@ export default function UpdateProductsScreen({ navigation }) {
     } else {
       const productNewInfoPayload = {
         ShopID: userRecord.ShopID,
-        DatabaseName: 'General',
+        DatabaseName: userRecord.DatabaseName,
         ProductID: item.ProductID,
         NewMRP_Price: newPrice
       };
