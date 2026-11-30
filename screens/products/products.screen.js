@@ -62,6 +62,8 @@ export default function ProductsScreen({ navigation }) {
   const [isCustomerModalVisible, setIsCustomerModalVisible] = useState(false);
   const [customerNameInput, setCustomerNameInput] = useState('');
   const [customerPhoneInput, setCustomerPhoneInput] = useState('');
+  const [customerCashValueInput, setCustomerCashValueInput] = useState('');
+  const [customerBalanceInput, setCustomerBalanceInput] = useState('');
 
   const categoryResponseData = useSelector(selectCategoryResponseData) || [];
   const productResp = useSelector(selectProductResponse);
@@ -245,7 +247,7 @@ export default function ProductsScreen({ navigation }) {
   };
 
   // Handles actual placement execution after getting customer info
-  const executeOrderSubmission = async (customerName, customerPhone) => {
+  const executeOrderSubmission = async (customerName, customerPhone, cashValue, balance) => {
     try {
       const itemsPayload = Object.values(cart).map((item) => ({
         ProductID: item.product.ProductID || item.product.id,
@@ -259,6 +261,8 @@ export default function ProductsScreen({ navigation }) {
         DatabaseName: 'General',
         CustomerName: customerName,
         CustomerPhoneNumber: customerPhone,
+        CashValue: cashValue,
+        Balance: balance,
         InvoiceTotalAmount: cartTotal,
         CreatedBy: userRecord.UserID || userRecord.userID || 0,
         Items: itemsPayload,
@@ -290,12 +294,12 @@ export default function ProductsScreen({ navigation }) {
     }
 
     if (isAdminUser) {
-      // If userType is admin, prompt for customer name & phone number
       setCustomerNameInput('');
       setCustomerPhoneInput('');
+      setCustomerCashValueInput('');
+      setCustomerBalanceInput('');
       setIsCustomerModalVisible(true);
     } else {
-      // If regular customer login, directly fetch details from login response
       const customerName = userRecord.UserName || 'Customer';
       const customerPhone = userRecord.UserPhoneNumber || '';
       executeOrderSubmission(customerName, customerPhone);
@@ -307,8 +311,24 @@ export default function ProductsScreen({ navigation }) {
       Alert.alert('Validation Error', 'Please enter both Customer Name and Phone Number.');
       return;
     }
+    if (!customerCashValueInput.trim()) {
+      Alert.alert('Validation Error', 'Please enter both Customer Cash Value.');
+      return;
+    }
     setIsCustomerModalVisible(false);
-    executeOrderSubmission(customerNameInput.trim(), customerPhoneInput.trim());
+    executeOrderSubmission(customerNameInput.trim(), customerPhoneInput.trim(), customerCashValueInput.trim(), customerBalanceInput);
+  };
+
+  const handleCashValueChange = (text, getCartTotal) => {
+    const cleanedText = text.replace(/[^0-9.]/g, '');
+    setCustomerCashValueInput(cleanedText);
+    const cashValue = parseFloat(cleanedText) || 0;
+    const totalAmount = Number(getCartTotal || 0);
+    const balanceValue = cashValue - totalAmount;
+    setCustomerBalanceInput('');
+    if(balanceValue >= 0){
+      setCustomerBalanceInput(balanceValue);
+    }
   };
 
   // Cart Page View
@@ -476,7 +496,7 @@ export default function ProductsScreen({ navigation }) {
               <Text style={{ fontSize: 13, fontWeight: '600', color: '#495057', marginBottom: 6 }}>Customer Name</Text>
               <TextInput
                 style={{ borderWidth: 1, borderColor: '#CED4DA', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginBottom: 14, color: '#212529' }}
-                placeholder="Enter customer name"
+                placeholder="Enter Customer Name"
                 placeholderTextColor="#ADB5BD"
                 value={customerNameInput}
                 onChangeText={setCustomerNameInput}
@@ -485,11 +505,30 @@ export default function ProductsScreen({ navigation }) {
               <Text style={{ fontSize: 13, fontWeight: '600', color: '#495057', marginBottom: 6 }}>Phone Number</Text>
               <TextInput
                 style={{ borderWidth: 1, borderColor: '#CED4DA', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginBottom: 20, color: '#212529' }}
-                placeholder="Enter phone number"
+                placeholder="Enter Phone Number"
                 placeholderTextColor="#ADB5BD"
                 keyboardType="phone-pad"
                 value={customerPhoneInput}
                 onChangeText={setCustomerPhoneInput}
+              />
+
+              <Text style={{ fontSize: 13, fontWeight: '600', color: '#495057', marginBottom: 6 }}>Cash Value</Text>
+              <TextInput
+                style={{ borderWidth: 1, borderColor: '#CED4DA', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginBottom: 14, color: '#212529' }}
+                placeholder="Enter Cash Value"
+                placeholderTextColor="#ADB5BD"
+                keyboardType="phone-pad"
+                value={customerCashValueInput}
+                onChangeText={(text) => handleCashValueChange(text, cartTotal)}
+              />
+
+              <Text style={{ fontSize: 13, fontWeight: '600', color: '#495057', marginBottom: 6 }}>Balance</Text>
+              <TextInput
+                style={{ borderWidth: 1, borderColor: '#CED4DA', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, marginBottom: 14, color: '#212529' }}
+                placeholder=""
+                placeholderTextColor="#ADB5BD"
+                value={String(customerBalanceInput ?? '')}
+                editable={false}
               />
 
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

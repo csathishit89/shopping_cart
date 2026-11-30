@@ -21,6 +21,8 @@ export function* createOrderDetailsSaga({ payload }) {
       DatabaseName: payload.DatabaseName,
       CustomerName: payload.CustomerName,
       CustomerPhoneNumber: payload.CustomerPhoneNumber,
+      CashValue: payload.CashValue,
+      Balance: payload.Balance,
       InvoiceTotalAmount: payload.InvoiceTotalAmount,
       CreatedBy: payload.CreatedBy,
       Items: payload.Items,
