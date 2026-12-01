@@ -121,7 +121,7 @@ export default function DashboardScreen({ navigation }) {
         data={Array.isArray(categoryResponseData) ? categoryResponseData : []}
         renderItem={renderCard}
         keyExtractor={keyExtractor}
-        numColumns={2}
+        numColumns={3}
         contentContainerStyle={styles.listContent}
         columnWrapperStyle={styles.columnWrapper}
         showsVerticalScrollIndicator={false}
