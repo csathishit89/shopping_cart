@@ -20,15 +20,21 @@ import styles from './products.styles';
 import { useSelector, useDispatch } from 'react-redux';
 import { API_URL } from '../../redux/const';
 import { loggedInDetails } from '../../redux/login/login.selectors';
-import { 
-  selectCategoryResponse, 
-  selectCategoryResponseData, 
-} from '../../redux/category/category.selectors';
 
 import { 
   getProductDataRespReset, 
   getProductDataStart
 } from '../../redux/product/product.action';
+
+import { 
+  getCustomerDataRespReset, 
+  getCustomerDataStart
+} from '../../redux/customer/customer.action';
+
+import { 
+  selectCustomerResponse,
+  selectCustomerResponseData,
+} from '../../redux/customer/customer.selectors';
 
 import { 
   createOrderStart, 
@@ -51,8 +57,7 @@ export default function ProductsScreen({ navigation }) {
   const loginData = useSelector(loggedInDetails);
   const userRecord = (loginData && loginData.length > 0) ? loginData[0] : {};
 
-  // Check if the user is an Admin (adjust condition based on your actual userType field value, e.g., '1', 'Admin', etc.)
-  const isAdminUser = String(userRecord.UserType || userRecord.userType || '').toLowerCase() === 'admin' || String(userRecord.Role || '') === '1';
+  const isAdminUser = String(userRecord.UserType || userRecord.userType || '').toLowerCase() === 'admin' || String(userRecord.UserType || '').toLowerCase() === 'staff';
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -68,11 +73,13 @@ export default function ProductsScreen({ navigation }) {
   const [customerPhoneInput, setCustomerPhoneInput] = useState('');
   const [customerCashValueInput, setCustomerCashValueInput] = useState('');
   const [customerBalanceInput, setCustomerBalanceInput] = useState('');
-
-  const categoryResponseData = useSelector(selectCategoryResponseData) || [];
+  const [paymentMethod, setPaymentMethod] = useState('Cash');
+ 
   const productResp = useSelector(selectProductResponse);
   const productResponseData = useSelector(selectProductResponseData) || [];
   const createOrderResponse = useSelector(selectCreateOrderResponse);
+  const customerResp = useSelector(selectCustomerResponse);
+  const customerResponseData = useSelector(selectCustomerResponseData) || [];
   const SELECTED_ID_KEY = '@selected_category_id';
   
   useEffect(() => {
@@ -89,6 +96,7 @@ export default function ProductsScreen({ navigation }) {
             categoryID: value
           };
           dispatch(getProductDataStart(getProductData));
+          dispatch(getCustomerDataStart(getProductData));
           await AsyncStorage.removeItem(SELECTED_ID_KEY);
         } else {
           const getProductData = {
@@ -97,6 +105,7 @@ export default function ProductsScreen({ navigation }) {
             categoryID: ''
           };
           dispatch(getProductDataStart(getProductData));
+          dispatch(getCustomerDataStart(getProductData));
         }
       } catch (error) {
         console.error('Failed to load ID from storage', error);
@@ -105,33 +114,18 @@ export default function ProductsScreen({ navigation }) {
 
     fetchStoredId(); 
   }, [getProductDataRespReset]);
-
-  useEffect(() => {
-    const loadStoredCategory = async () => {
-      try {
-        const storedId = await AsyncStorage.getItem(SELECTED_ID_KEY);
-        if (storedId !== null && categoryResponseData.length > 0) {
-          const matchedCategory = categoryResponseData.find(
-            (cat) => String(cat.CategoryID) === String(storedId)
-          );
-
-          if (matchedCategory) {
-            setSelectedCategory(matchedCategory.CategoryName);
-          }
-        }
-      } catch (error) {
-        console.error('Failed to load stored category from storage', error);
-      }
-    };
-
-    loadStoredCategory();
-  }, [categoryResponseData]);
+ 
   
   useEffect(() => {
     if (productResp !== null) {
       setLoginSpinner(false);
       setSelectedProductMsg('');
       dispatch(getProductDataRespReset());
+    }
+
+    if(customerResp !== null) {
+      setLoginSpinner(false);
+      dispatch(getCustomerDataRespReset());
     }
 
     if (createOrderResponse != null) {
@@ -269,7 +263,7 @@ export default function ProductsScreen({ navigation }) {
   };
 
   // Handles actual placement execution after getting customer info
-  const executeOrderSubmission = async (customerName, customerPhone, cashValue, balance) => {
+  const executeOrderSubmission = async (customerName, customerPhone, cashValue, balance, paymentMethod) => {
     try {
       const itemsPayload = Object.values(cart).map((item) => ({
         ProductID: item.product.ProductID || item.product.id,
@@ -286,10 +280,10 @@ export default function ProductsScreen({ navigation }) {
         CashValue: cashValue,
         Balance: balance,
         InvoiceTotalAmount: cartTotal,
+        PaymentMethod: paymentMethod,
         CreatedBy: userRecord.UserID || userRecord.userID || 0,
         Items: itemsPayload,
       };
-
       dispatch(createOrderStart(orderPayload));
     } catch (error) {
       console.error('Order placement failed', error);
@@ -326,7 +320,7 @@ export default function ProductsScreen({ navigation }) {
       return;
     }
     setIsCustomerModalVisible(false);
-    executeOrderSubmission(customerNameInput.trim(), customerPhoneInput.trim(), customerCashValueInput.trim(), customerBalanceInput);
+    executeOrderSubmission(customerNameInput.trim(), customerPhoneInput.trim(), customerCashValueInput.trim(), customerBalanceInput, paymentMethod);
   };
 
   const handleCashValueChange = (text, getCartTotal) => {
@@ -338,6 +332,41 @@ export default function ProductsScreen({ navigation }) {
     setCustomerBalanceInput('');
     if(balanceValue >= 0){
       setCustomerBalanceInput(balanceValue);
+    }
+  };
+
+  const [showPhoneDropdown, setShowPhoneDropdown] = useState(false);
+
+  const existingCustomers = customerResponseData;
+
+  const filteredCustomers = existingCustomers.filter(
+  (item) =>
+      customerPhoneInput.length > 0 &&
+      item.customerMobileNo.includes(customerPhoneInput) &&
+      item.customerMobileNo !== customerPhoneInput
+  );
+
+  const handlePhoneChange = (text) => {
+    setCustomerPhoneInput(text);
+    setShowPhoneDropdown(text.length > 0);
+  };
+
+  const handleSelectCustomer = (customer) => {
+    setCustomerPhoneInput(customer.customerMobileNo);
+    if (customer.customerName) {
+      setCustomerNameInput(customer.customerName);
+    }
+    setShowPhoneDropdown(false);
+  };
+
+  const handlePaymentMode = (paymentMode) => {
+    setPaymentMethod(paymentMode);
+    if(paymentMode == 'UPI'){
+      setCustomerCashValueInput('0');
+      setCustomerBalanceInput('0');
+    } else {
+      setCustomerCashValueInput('');
+      setCustomerBalanceInput('');
     }
   };
 
@@ -520,8 +549,95 @@ export default function ProductsScreen({ navigation }) {
                 keyboardType="phone-pad"
                 maxLength={10}
                 value={customerPhoneInput}
-                onChangeText={setCustomerPhoneInput}
+                onChangeText={handlePhoneChange}
+                onFocus={() => {
+                  if (customerPhoneInput.length > 0) setShowPhoneDropdown(true);
+                }}
               />
+
+              {showPhoneDropdown && filteredCustomers.length > 0 && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 205,
+                    left: 20,
+                    right: 20,
+                    backgroundColor: '#FFFFFF',
+                    borderWidth: 1,
+                    borderColor: '#CED4DA',
+                    borderRadius: 8,
+                    maxHeight: 150,
+                    zIndex: 999,
+                    elevation: 6,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.15,
+                    shadowRadius: 4,
+                  }}
+                >
+                  <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled={true}>
+                    {filteredCustomers.map((item, index) => (
+                      <TouchableOpacity
+                        key={item.id || index}
+                        style={{
+                          paddingVertical: 10,
+                          paddingHorizontal: 12,
+                          borderBottomWidth: index === filteredCustomers.length - 1 ? 0 : 1,
+                          borderBottomColor: '#F1F3F5',
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                        onPress={() => handleSelectCustomer(item)}
+                      >
+                        <Text style={{ fontSize: 14, fontWeight: '600', color: '#212529' }}>
+                          {item.customerMobileNo}
+                        </Text>
+                        {item.customerName && (
+                          <Text style={{ fontSize: 12, color: '#868E96' }}>
+                            {item.customerName}
+                          </Text>
+                        )}
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+
+              {/* Payment Method Selector (Cash / UPI) */}
+              <Text style={{ fontSize: 13, fontWeight: '600', color: '#495057', marginBottom: 6 }}>Payment Method</Text>
+              <View style={{ flexDirection: 'row', marginBottom: 14 }}>
+                {['Cash', 'UPI'].map((method, index) => {
+                  const isSelected = paymentMethod === method;
+                  return (
+                    <TouchableOpacity
+                      key={method}
+                      onPress={() => handlePaymentMode(method)}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 10,
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: isSelected ? (Code.primary || '#1C7ED6') : '#CED4DA',
+                        backgroundColor: isSelected ? (Code.primary || '#1C7ED6') : '#FFFFFF',
+                        alignItems: 'center',
+                        marginRight: index === 0 ? 6 : 0,
+                        marginLeft: index === 1 ? 6 : 0,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 14,
+                          fontWeight: '700',
+                          color: isSelected ? '#FFFFFF' : '#495057',
+                        }}
+                      >
+                        {method}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
               <Text style={{ fontSize: 13, fontWeight: '600', color: '#495057', marginBottom: 6 }}>Cash Value</Text>
               <TextInput

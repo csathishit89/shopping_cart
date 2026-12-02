@@ -7,7 +7,7 @@ import CategoryReducer from './category/category.reducer';
 import ProductReducer from './product/product.reducer';
 import orderReducer from './order/order.reducer';
 import statisticsReducer from './statistics/statistics.reducer';
-import { statisticsSaga } from './statistics/statistics.sagas';
+import customerReducer from './customer/customer.reducer';
 
 const persistConfig = {
     key: 'root',
@@ -20,6 +20,7 @@ const rootReducer = combineReducers({
   product: ProductReducer,
   order: orderReducer,
   statistics: statisticsReducer,
+  customer: customerReducer,
 });
 
 export default persistReducer(persistConfig, rootReducer);

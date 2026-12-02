@@ -14,6 +14,9 @@ import { orderSaga } from './order/order.sagas';
 // Statistics
 import { statisticsSaga } from './statistics/statistics.sagas';
 
+// Customer
+import { customerSaga } from './customer/customer.sagas';
+
 export default function* rootSaga() {
 	yield all([
 		call(loginSaga),
@@ -21,5 +24,6 @@ export default function* rootSaga() {
 		call(productSaga),
 		call(orderSaga),
 		call(statisticsSaga),
+		call(customerSaga),
     ]);
 }

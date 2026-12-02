@@ -23,6 +23,7 @@ export function* createOrderDetailsSaga({ payload }) {
       CustomerPhoneNumber: payload.CustomerPhoneNumber,
       CashValue: payload.CashValue,
       Balance: payload.Balance,
+      PaymentMethod: payload.PaymentMethod,
       InvoiceTotalAmount: payload.InvoiceTotalAmount,
       CreatedBy: payload.CreatedBy,
       Items: payload.Items,
